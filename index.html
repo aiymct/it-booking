@@ -2,22 +2,41 @@
 <html lang="ru"><head><meta charset="utf-8"><title>Запись к IT-специалисту</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mu:#6b7280;--ac:#2563eb;--acx:#fff;--bd:#e3e6ea;--ok:#15803d;--wa:#b45309;--er:#b91c1c;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceef1;--mu:#9aa1ab;--ac:#5b8def;--acx:#0b1020;--bd:#31353c;--ok:#4ade80;--wa:#fbbf24;--er:#f87171;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:1.4rem;margin:8px 0 2px}h2{font-size:1.05rem;margin:0 0 10px}
-.sub{color:var(--mu);margin:0 0 12px}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
-label{display:block;font-size:.85rem;color:var(--mu);margin:8px 0 4px}
-input,select,textarea,button{font:inherit;color:var(--tx)}input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
-input[type=checkbox]{width:auto}button{padding:9px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--card);cursor:pointer}
-button.p,.sel{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}button.d{color:var(--er)}button:disabled{opacity:.5}
-.slots{display:flex;flex-wrap:wrap;gap:8px}.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.dbtn{min-width:64px;line-height:1.2;flex:0 0 auto}.dbtn small{display:block;opacity:.7}.slot{min-width:84px}.busy{opacity:.45;text-decoration:line-through}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
-.b{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+:root{--bg:#fff7fa;--bg2:#fdeef5;--card:#fff;--tx:#2d1b26;--mu:#8a7080;--ac:#db2777;--acx:#fff;--bd:#f6dbe8;--ok:#15803d;--wa:#b45309;--er:#be123c;--sh:0 10px 34px rgba(219,39,119,.08);--sh2:0 3px 10px rgba(219,39,119,.12);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1218;--bg2:#241820;--card:#2a1c25;--tx:#f7e8f0;--mu:#b9a0ae;--ac:#f472b6;--acx:#2b0a1a;--bd:#43303c;--ok:#4ade80;--wa:#fbbf24;--er:#fb7185;--sh:0 10px 34px rgba(0,0,0,.35);--sh2:0 3px 10px rgba(0,0,0,.3);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px) no-repeat,var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;font-weight:750;letter-spacing:-.02em;margin:6px 0 4px}h2{font-size:1.1rem;font-weight:700;margin:0 0 14px}
+.sub{color:var(--mu);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;margin-bottom:20px;box-shadow:var(--sh)}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--mu);margin:16px 0 6px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
+input[type=checkbox]{width:auto;accent-color:var(--ac)}
+button{padding:10px 18px;border:1.5px solid var(--bd);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500;transition:transform .12s,box-shadow .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--ac);box-shadow:var(--sh2);transform:translateY(-1px)}
+button.p,.sel{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:650}
+button.d{color:var(--er)}button:disabled{opacity:.45;cursor:default}
+.slots{display:flex;flex-wrap:wrap;gap:10px}.days{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
+.dbtn{min-width:68px;line-height:1.25;flex:0 0 auto;border-radius:18px;padding:10px 8px}.dbtn small{display:block;opacity:.7;font-size:.75rem}
+.slot{min-width:88px}.busy{opacity:.4;text-decoration:line-through}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0;padding-top:0}
+.b{font-size:.72rem;font-weight:650;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .pending{color:var(--wa)}.accepted{color:var(--ok)}.working{color:var(--ac)}.done{color:var(--mu)}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.empty{color:var(--mu)}
-.chk{display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--tx);font-size:1rem}.top{display:flex;justify-content:space-between;align-items:center}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.empty{color:var(--mu)}.chk{display:inline-flex;gap:6px;align-items:center;margin:4px 12px 4px 0;color:var(--tx);font-size:1rem;font-weight:400}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+a{color:var(--ac);font-weight:600}
+table.cal{border-collapse:separate;border-spacing:0 6px;width:100%;min-width:300px}
+.cal th{text-align:left;font-size:.8rem;color:var(--mu);font-weight:650;padding:4px 10px}
+.cal td{padding:10px;font-size:.92rem;background:var(--bg);border-radius:10px}
+.cal td:first-child{background:none}
+.cal td.cb{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-weight:650}
+.cal td.cf{color:var(--mu);cursor:pointer}.cal td.cf:hover{outline:1.5px solid var(--ac)}
+@media(max-width:480px){.card{padding:18px;border-radius:18px}h1{font-size:1.45rem}}
 </style></head><body><main><div class="top"><h1>Запись к IT-специалисту</h1><button id="out" hidden>Выйти</button></div><p class="sub" id="sub"></p><div id="app"></div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -31,7 +50,7 @@ const ST={pending:"Ожидает",accepted:"Принято",working:"В раб�
 // ВАШ НОМЕР WHATSAPP: только цифры, с кодом страны, без + и пробелов
 const WA="77767271270";
 const DEF={start:"09:00",end:"17:00",ls:"12:00",le:"13:00",dur:30,days:[1,2,3,4,5],off:[]};
-let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],specs=[],spec="",mineOnly=true,subs=[],mode="login",err="";
+let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],specs=[],slotInfo={},calDay=null,spec="",mineOnly=true,subs=[],mode="login",err="";
 let kind="it",tab="book",selDay=null,selTime=null,name="",reason=REASONS[0],note="",files=[],copies=1,paper="Обычная",color="Чёрно-белая",upMsg="";
 const $=id=>document.getElementById(id);
 function el(t,o={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(o)){if(a==="class")e.className=v;else e[a]=v}k.flat().forEach(c=>e.append(c));return e}
@@ -48,14 +67,14 @@ const who=()=>user.displayName||user.email;
 // ---- вход ----
 $("out").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
-  subs.forEach(f=>f());subs=[];user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
+  subs.forEach(f=>f());subs=[];err="";user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
   if(!u){render();return}
   let sd=null;try{sd=await getDoc(doc(db,"staff",u.email.toLowerCase()));staff=sd.exists()&&u.emailVerified}catch(e){}
   if(staff&&sd&&!sd.data().name)updateDoc(doc(db,"staff",u.email.toLowerCase()),{name:u.displayName||u.email}).catch(()=>{});
   name=name||u.displayName||"";tab=staff?"reqs":"book";
   const er=e=>{err="Ошибка доступа к данным: "+e.code;render()};
   subs.push(onSnapshot(doc(db,"settings","config"),s=>{cfg=s.exists()?{...DEF,...s.data()}:DEF;render()},er));
-  subs.push(onSnapshot(collection(db,"slots"),s=>{taken=new Set(s.docs.map(d=>d.id));render()},er));
+  subs.push(onSnapshot(collection(db,"slots"),s=>{taken=new Set(s.docs.map(d=>d.id));slotInfo={};s.docs.forEach(d=>slotInfo[d.id]=d.data());render()},er));
   subs.push(onSnapshot(staff?collection(db,"requests"):query(collection(db,"requests"),where("uid","==",u.uid)),s=>{reqs={};s.docs.forEach(d=>reqs[d.id]={id:d.id,...d.data()});render()},er));
   subs.push(onSnapshot(collection(db,"staff"),s=>{staffList=s.docs.map(d=>d.id);specs=s.docs.map(d=>({email:d.id,name:d.data().name||d.id.split("@")[0]}));render()},er));
   render();
@@ -68,12 +87,12 @@ async function login(){
     else await signInWithEmailAndPassword(auth,em,pw);
   }catch(e){err=e.code==="auth/invalid-credential"?"Неверный email или пароль":e.code==="auth/email-already-in-use"?"Этот email уже зарегистрирован":e.code==="auth/weak-password"?"Пароль минимум 6 символов":"Ошибка: "+e.code;render()}
 }
-const google=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{err="Ошибка: "+e.code;render()});
+const google=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(e.code==="auth/cancelled-popup-request"||e.code==="auth/popup-closed-by-user")return;err="Ошибка: "+e.code;render()});
 // ---- действия ----
 async function book(){
   keep();if(!name.trim()||!selDay||!selTime){alert("Укажите имя, день и время");return}
   if(!spec){alert("Выберите специалиста");return}const id=sid(selDay,selTime,spec),b=writeBatch(db);
-  b.set(doc(db,"slots",id),{uid:user.uid});
+  b.set(doc(db,"slots",id),{uid:user.uid,name:name.trim()});
   b.set(doc(db,"requests",id),{kind:"it",spec,name:name.trim(),reason,note:note.trim(),status:"pending",uid:user.uid,created:Date.now()});
   try{await b.commit();selTime=null;note="";tab="mine"}catch(e){alert("Это время уже занято или нет доступа");selTime=null}render()}
 async function submitQ(){
@@ -117,6 +136,20 @@ const specName=e=>(specs.find(s=>s.email===e)||{name:e}).name;
 function specBar(any){const w=el("div",{class:"slots"});
   if(any)w.append(el("button",{class:spec===""?"sel":"",textContent:"Любой",onclick:()=>{spec="";render()}}));
   specs.forEach(s=>w.append(el("button",{class:spec===s.email?"sel":"",textContent:s.name,onclick:()=>{spec=s.email;selTime=null;render()}})));return w}
+function calView(app){
+  const dl=dayList();if(!calDay||!dl.some(x=>x.k===calDay))calDay=dl.length?dl[0].k:null;
+  const c=el("div",{class:"card"},el("h2",{textContent:"Календарь занятости"}));
+  if(!calDay){c.append(el("div",{class:"empty",textContent:"Рабочих дней пока нет."}));return app.append(c)}
+  const ds=el("div",{class:"days"});
+  dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(calDay===k?" sel":""),onclick:()=>{calDay=k;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
+  c.append(ds,el("div",{class:"sub",style:"margin:6px 0 10px",textContent:fmtD(calDay)+(staff?"":" · нажмите на свободное время, чтобы записаться")}));
+  const tbl=el("table",{class:"cal"}),hr=el("tr",{},el("th",{textContent:"Время"}));
+  specs.forEach(sp=>hr.append(el("th",{textContent:sp.name})));tbl.append(hr);
+  timesFor(calDay).forEach(t=>{const tr=el("tr",{},el("td",{textContent:t,style:"font-weight:650"}));
+    specs.forEach(sp=>{const id=sid(calDay,t,sp.email),bz=taken.has(id),inf=slotInfo[id]||{};
+      tr.append(el("td",{class:bz?"cb":"cf",textContent:bz?(inf.name||"Занято"):"Свободно",onclick:(bz||staff)?null:()=>{kind="it";spec=sp.email;selDay=calDay;selTime=t;tab="book";render()}}))});
+    tbl.append(tr)});
+  c.append(el("div",{style:"overflow-x:auto"},tbl));app.append(c)}
 function authForm(app){
   const c=el("div",{class:"card"},el("h2",{textContent:mode==="login"?"Вход":"Регистрация"}));
   if(mode==="signup")c.append(el("label",{textContent:"Фамилия Имя Отчество"}),el("input",{id:"dn"}));
@@ -129,7 +162,7 @@ function render(){
   keep();const app=$("app");app.textContent="";
   if(!user){$("sub").textContent="Войдите, чтобы записаться";return authForm(app)}
   $("sub").textContent=(staff?"IT-специалист":"Преподаватель")+" · "+who()+(err?" · "+err:"");
-  const defs=staff?[["reqs","Заявки"],["set","Настройки"]]:[["book","Записаться"],["mine","Мои записи"]];
+  const defs=staff?[["reqs","Заявки"],["cal","Календарь"],["set","Настройки"]]:[["book","Записаться"],["cal","Календарь"],["mine","Мои записи"]];
   if(!defs.some(d=>d[0]===tab))tab=defs[0][0];
   const tabs=el("div",{class:"tabs"});defs.forEach(([k,t])=>tabs.append(el("button",{class:tab===k?"sel":"",textContent:t,onclick:()=>{tab=k;render()}})));app.append(tabs);
   if(tab==="book"){
@@ -157,6 +190,7 @@ function render(){
         el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Отправить",disabled:upMsg==="Загрузка…",onclick:submitQ})));
     }
     app.append(c)}
+  if(tab==="cal")calView(app);
   if(tab==="mine"||tab==="reqs"){
     let list=Object.values(reqs).sort((a,b)=>a.id.localeCompare(b.id));if(staff&&mineOnly)list=list.filter(r=>!r.spec||r.spec===user.email.toLowerCase());const c=el("div",{class:"card"},el("h2",{textContent:staff?"Заявки":"Мои записи"}));
     if(staff)c.append(el("button",{textContent:mineOnly?"Показаны мои · показать все":"Показаны все · только мои",onclick:()=>{mineOnly=!mineOnly;render()}}));if(!list.length)c.append(el("div",{class:"empty",textContent:"Заявок пока нет."}));list.forEach(r=>c.append(reqRow(r,staff)));app.append(c)}
