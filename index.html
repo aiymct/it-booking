@@ -48,11 +48,17 @@ table.cal{border-collapse:separate;border-spacing:0 6px;width:100%;min-width:300
 .hint ol,.hint ul{margin:10px 0 4px;padding-left:22px}.hint li{margin:7px 0}.hint p{margin:10px 0 0}
 .hint.w{background:rgba(253,230,138,.22);border-color:rgba(253,230,138,.7)}
 .tip{font-size:.84rem;color:var(--mu);margin:-2px 0 8px;line-height:1.4}
+.msgs{max-height:52vh;min-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px 10px}
+.m{max-width:82%;padding:9px 13px;border-radius:14px;background:rgba(255,255,255,.18);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.m.me{align-self:flex-end;background:#fff;color:#be185d}
+.m small{display:block;opacity:.7;font-size:.7rem;margin-top:3px}
+.dot{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:99px;background:#fde047;color:#be185d;font-size:.72rem;font-weight:800;text-align:center}
+.cw{display:flex;gap:10px;align-items:flex-end;margin-top:10px}.cw textarea{flex:1;resize:none}
 </style></head><body><main><div class="top"><h1>Запись к IT-специалисту</h1><button id="out" hidden>Выйти</button></div><p class="sub" id="sub"></p><div id="app"></div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,updateProfile,sendEmailVerification}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,writeBatch,orderBy,limitToLast}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ FIREBASE (Project settings → Your apps → Web)
 const app0=initializeApp({apiKey:"AIzaSyATh6M-79jgQIG4PtIX8TC3nxrdrKQANjI",authDomain:"college-it.firebaseapp.com",projectId:"college-it",storageBucket:"college-it.firebasestorage.app",appId:"1:143868577084:web:8829a0879624b484b8ca39"});
 const auth=getAuth(app0),db=getFirestore(app0);
@@ -63,6 +69,7 @@ const WA="77767271270";
 const DEF={start:"09:00",end:"17:00",ls:"12:00",le:"13:00",dur:30,days:[1,2,3,4,5],off:[]};
 let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],specs=[],slotInfo={},calDay=null,cnt=1,spec="",mineOnly=true,subs=[],mode="login",err="";
 let kind="it",tab="book",selDay=null,selTime=null,name="",reason=REASONS[0],note="",files=[],copies=1,paper="Обычная",color="Чёрно-белая",upMsg="";
+let chatMeta=null,chatList=[],chatMsgs=[],chatSel=null,chatDraft="",chatErr="",msgSub=null,readBusy=false,ciFocus=false;
 const $=id=>document.getElementById(id);
 function el(t,o={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(o)){if(a==="class")e.className=v;else e[a]=v}k.flat().forEach(c=>e.append(c));return e}
 let helpOpen=true;
@@ -81,7 +88,7 @@ const who=()=>user.displayName||user.email;
 // ---- вход ----
 $("out").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
-  subs.forEach(f=>f());subs=[];err="";user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
+  subs.forEach(f=>f());subs=[];if(msgSub){msgSub();msgSub=null}chatMeta=null;chatList=[];chatMsgs=[];chatSel=null;chatErr="";err="";user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
   if(!u){render();return}
   let sd=null;try{sd=await getDoc(doc(db,"staff",u.email.toLowerCase()));staff=sd.exists()&&u.emailVerified}catch(e){}
   if(staff&&sd&&!sd.data().name)updateDoc(doc(db,"staff",u.email.toLowerCase()),{name:u.displayName||u.email}).catch(()=>{});
@@ -91,6 +98,12 @@ onAuthStateChanged(auth,async u=>{
   subs.push(onSnapshot(collection(db,"slots"),s=>{taken=new Set(s.docs.map(d=>d.id));slotInfo={};s.docs.forEach(d=>slotInfo[d.id]=d.data());render()},er));
   subs.push(onSnapshot(staff?collection(db,"requests"):query(collection(db,"requests"),where("uid","==",u.uid)),s=>{reqs={};s.docs.forEach(d=>reqs[d.id]={id:d.id,...d.data()});render()},er));
   subs.push(onSnapshot(collection(db,"staff"),s=>{staffList=s.docs.map(d=>d.id);specs=s.docs.map(d=>({email:d.id,name:d.data().name||d.id.split("@")[0]}));render()},er));
+  const ce=e=>{chatErr=e.code||"error";render()};
+  if(staff)subs.push(onSnapshot(collection(db,"chats"),s=>{chatList=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));chatErr="";render()},ce));
+  else{
+    subs.push(onSnapshot(doc(db,"chats",u.uid),s=>{chatMeta=s.exists()?s.data():null;chatErr="";render()},ce));
+    subs.push(onSnapshot(query(collection(db,"chats",u.uid,"msgs"),orderBy("at"),limitToLast(200)),s=>{chatMsgs=s.docs.map(d=>({id:d.id,...d.data()}));render()},ce));
+  }
   render();
 });
 const FAKE="@it-booking.app";
@@ -149,7 +162,50 @@ function reqRow(r,adm){
   const tm=r.status==="working"&&r.startedAt?el("div",{class:"tm working",ts:r.startedAt,textContent:"⏱ В работе: "+fmtDur(Date.now()-r.startedAt)}):r.status==="done"&&r.startedAt&&r.finishedAt?el("div",{class:"sub",style:"margin:0",textContent:"⏱ Заняло: "+fmtDur(r.finishedAt-r.startedAt)}):"";
   return el("div",{class:"row"},el("div",{},el("div",{},el("b",{textContent:title})," ",el("span",{class:"b "+r.status,textContent:ST[r.status]})),
     el("div",{textContent:(adm?r.name+" · ":"")+det}),fl,r.spec?el("div",{class:"sub",style:"margin:0",textContent:"Специалист: "+specName(r.spec)}):"",r.by?el("div",{class:"sub",style:"margin:0",textContent:"👤 "+r.by}):"",tm,r.note?el("div",{class:"sub",style:"margin:0",textContent:r.note}):""),act)}
-function keep(){if($("nm"))name=$("nm").value;if($("rs"))reason=$("rs").value;if($("nt"))note=$("nt").value;if($("cp"))copies=Math.max(1,+$("cp").value||1);if($("pp"))paper=$("pp").value;if($("cn"))cnt=+$("cn").value||1;if($("cl"))color=$("cl").value}
+// ---- чат ----
+const unread=()=>staff?chatList.filter(c=>c.staffUnread).length:(chatMeta&&chatMeta.userUnread?1:0);
+function openChat(uid){
+  if(msgSub){msgSub();msgSub=null}chatSel=uid;chatMsgs=[];
+  if(uid)msgSub=onSnapshot(query(collection(db,"chats",uid,"msgs"),orderBy("at"),limitToLast(200)),s=>{chatMsgs=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{chatErr=e.code||"error";render()});
+  render()}
+function markRead(uid){
+  if(readBusy||!uid)return;
+  const flag=staff?"staffUnread":"userUnread",cur=staff?chatList.find(c=>c.id===uid):chatMeta;
+  if(!cur||!cur[flag])return;
+  readBusy=true;setDoc(doc(db,"chats",uid),{[flag]:false},{merge:true}).catch(()=>{}).finally(()=>{readBusy=false})}
+async function sendMsg(){
+  keep();const t=chatDraft.trim().slice(0,1000),uid=staff?chatSel:user.uid;if(!t||!uid)return;
+  chatDraft="";if($("ci"))$("ci").value="";const now=Date.now(),b=writeBatch(db);
+  b.set(doc(collection(db,"chats",uid,"msgs")),{text:t,from:staff?"staff":"user",by:who(),at:now});
+  b.set(doc(db,"chats",uid),staff?{staffUnread:false,userUnread:true,last:t.slice(0,80),lastAt:now}:{name:who(),staffUnread:true,userUnread:false,last:t.slice(0,80),lastAt:now},{merge:true});
+  try{await b.commit()}catch(e){alert("Не удалось отправить сообщение");chatDraft=t}
+  render()}
+async function delChat(uid){
+  if(!confirm("Удалить всю переписку с этим человеком?"))return;
+  try{const b=writeBatch(db);chatMsgs.forEach(m=>b.delete(doc(db,"chats",uid,"msgs",m.id)));b.delete(doc(db,"chats",uid));await b.commit();openChat(null)}
+  catch(e){alert("Не удалось удалить")}}
+function chatView(app){
+  const c=el("div",{class:"card"});
+  if(chatErr){c.append(el("h2",{textContent:"Чат"}),hint("Чат пока недоступен (ошибка: "+chatErr+"). Скажите специалисту, чтобы проверил правила Firestore для чата.","w"));return app.append(c)}
+  if(staff&&!chatSel){
+    c.append(el("h2",{textContent:"Чаты с преподавателями"}));
+    if(!chatList.length)c.append(el("div",{class:"empty",textContent:"Пока никто не писал."}));
+    chatList.forEach(ch=>c.append(el("button",{style:"width:100%;text-align:left;margin-bottom:10px",onclick:()=>openChat(ch.id)},el("b",{textContent:ch.name||ch.id}),ch.staffUnread?el("span",{class:"dot",textContent:"новое"}):"",el("div",{class:"tip",style:"margin:4px 0 0;font-weight:400",textContent:ch.last||""}))));
+    return app.append(c)}
+  const uid=staff?chatSel:user.uid,who0=staff?((chatList.find(x=>x.id===uid)||{}).name||"Преподаватель"):"IT-специалист";
+  if(staff)c.append(el("div",{class:"slots",style:"margin-bottom:12px"},el("button",{textContent:"← Все чаты",onclick:()=>openChat(null)}),el("button",{class:"d",textContent:"Удалить переписку",onclick:()=>delChat(uid)})));
+  c.append(el("h2",{textContent:staff?"Чат: "+who0:"Чат с IT-специалистом"}));
+  if(!staff)c.append(hint("<b>Как писать в чат:</b><ol><li>Напишите вопрос в поле внизу.</li><li>Нажмите <b>«Отправить»</b> (или Enter на компьютере).</li><li>Ответ появится здесь же. Если пришёл ответ, на вкладке «Чат» будет жёлтая цифра.</li></ol><p>В чат можно писать только текст. Файлы для печати и Instagram по-прежнему отправляйте через WhatsApp.</p>"));
+  const box=el("div",{class:"msgs"});
+  if(!chatMsgs.length)box.append(el("div",{class:"empty",textContent:"Сообщений пока нет. Напишите первым."}));
+  chatMsgs.forEach(m=>{const me=staff?m.from==="staff":m.from==="user";
+    box.append(el("div",{class:"m"+(me?" me":"")},m.text,el("small",{textContent:(me?"":(m.by||"")+" · ")+new Date(m.at).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})})))});
+  const ci=el("textarea",{id:"ci",rows:2,maxLength:1000,placeholder:"Напишите сообщение…",value:chatDraft,onkeydown:e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg()}}});
+  c.append(box,el("div",{class:"cw"},ci,el("button",{class:"p",textContent:"Отправить",onclick:sendMsg})));
+  app.append(c);
+  requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;if(ciFocus){ci.focus();ci.setSelectionRange(ci.value.length,ci.value.length)}});
+  markRead(uid)}
+function keep(){if($("ci")){chatDraft=$("ci").value;ciFocus=document.activeElement===$("ci")}if($("nm"))name=$("nm").value;if($("rs"))reason=$("rs").value;if($("nt"))note=$("nt").value;if($("cp"))copies=Math.max(1,+$("cp").value||1);if($("pp"))paper=$("pp").value;if($("cn"))cnt=+$("cn").value||1;if($("cl"))color=$("cl").value}
 function readForm(){if(!$("cs"))return;draft={start:$("cs").value,end:$("ce").value,ls:$("cls").value,le:$("cle").value,dur:+$("cd").value,days:[0,1,2,3,4,5,6].filter(i=>$("wd"+i).checked),off:draft.off}}
 const specName=e=>(specs.find(s=>s.email===e)||{name:e}).name;
 function specBar(any){const w=el("div",{class:"slots"});
@@ -195,10 +251,11 @@ function authForm(app){
 function render(){
   keep();const app=$("app");app.textContent="";
   if(!user){$("sub").textContent="Войдите, чтобы записаться";return authForm(app)}
+  document.title=(unread()?"("+unread()+") ":"")+"Запись к IT-специалисту";
   $("sub").textContent=(staff?"IT-специалист":"Преподаватель")+" · "+who()+(err?" · "+err:"");
-  const defs=staff?[["reqs","Заявки"],["cal","Календарь"],["set","Настройки"]]:[["book","Записаться"],["cal","Календарь"],["mine","Мои записи"]];
+  const defs=staff?[["reqs","Заявки"],["cal","Календарь"],["chat","💬 Чат"],["set","Настройки"]]:[["book","Записаться"],["cal","Календарь"],["mine","Мои записи"],["chat","💬 Чат"]];
   if(!defs.some(d=>d[0]===tab))tab=defs[0][0];
-  const tabs=el("div",{class:"tabs"});defs.forEach(([k,t])=>tabs.append(el("button",{class:tab===k?"sel":"",textContent:t,onclick:()=>{tab=k;render()}})));app.append(tabs);
+  const tabs=el("div",{class:"tabs"});defs.forEach(([k,t])=>tabs.append(el("button",{class:tab===k?"sel":"",onclick:()=>{tab=k;render()}},t,k==="chat"&&unread()?el("span",{class:"dot",textContent:unread()}):"")));app.append(tabs);
   if(tab==="book"){
     const hp=el("details",{class:"hint",open:helpOpen,ontoggle:e=>{helpOpen=e.target.open}},el("summary",{textContent:"❓ Как пользоваться сайтом (нажмите, чтобы свернуть)"}));
     hp.append(el("div",{innerHTML:"<p><b>Выберите, что вам нужно</b> (три кнопки ниже):</p><ul><li><b>🛠 IT-помощь</b> — специалист придёт к вам: сломался компьютер, проектор, нет Wi-Fi, принтер, забыли пароль. Нужно выбрать <b>день и время</b>.</li><li><b>🖨 Печать</b> — нужно что-то распечатать. Время выбирать <b>не нужно</b>.</li><li><b>📸 Instagram</b> — нужно выложить фото или видео в Instagram. Время выбирать <b>не нужно</b>.</li></ul><p><b>Что будет после отправки?</b> Заявка появится во вкладке <b>«Мои записи»</b>. Там видно статус: <b>Ожидает</b> → <b>Принято</b> → <b>В работе</b> → <b>Выполнено</b>.</p>"}));app.append(hp);
@@ -228,6 +285,7 @@ function render(){
     }
     app.append(c)}
   if(tab==="cal")calView(app);
+  if(tab==="chat")chatView(app);
   if(tab==="mine"||tab==="reqs"){
     let list=Object.values(reqs).sort((a,b)=>a.id.localeCompare(b.id));if(staff&&mineOnly)list=list.filter(r=>!r.spec||r.spec===user.email.toLowerCase());const c=el("div",{class:"card"},el("h2",{textContent:staff?"Заявки":"Мои записи"}));
     if(!staff)c.append(hint("<b>Что означают статусы:</b><ul><li><b>Ожидает</b> — специалист ещё не увидел заявку. Пока она в этом статусе, её можно <b>«Отменить»</b>.</li><li><b>Принято</b> — специалист подтвердил заявку.</li><li><b>В работе</b> — специалист занимается ею прямо сейчас.</li><li><b>Выполнено</b> — всё готово.</li></ul><p>🖨 / 📸 Для печати и Instagram: нажмите <b>«📲 Отправить файл в WhatsApp»</b>, прикрепите файл и отправьте — иначе специалист не сможет начать.</p><p>🛠 Для IT-помощи ничего больше делать не нужно — просто приходите в выбранное время.</p>"));if(staff)c.append(el("button",{textContent:mineOnly?"Показаны мои · показать все":"Показаны все · только мои",onclick:()=>{mineOnly=!mineOnly;render()}}));if(!list.length)c.append(el("div",{class:"empty",textContent:staff?"Заявок пока нет.":"У вас пока нет заявок. Откройте вкладку «Записаться»."}));list.forEach(r=>c.append(reqRow(r,staff)));app.append(c)}
