@@ -141,18 +141,22 @@ function specBar(any){const w=el("div",{class:"slots"});
 const fmtMin=m=>(m>=60?Math.floor(m/60)+" ч":"")+(m%60?(m>=60?" ":"")+m%60+" мин":"");
 function maxRun(date,sp,t){const ts=timesFor(date),i=ts.indexOf(t);if(i<0)return 1;let n=1;
   while(n<8&&i+n<ts.length&&mins(ts[i+n])===mins(ts[i+n-1])+cfg.dur&&!taken.has(sid(date,ts[i+n],sp)))n++;return n}
+async function freeSlot(id,inf){
+  const r=Object.values(reqs).find(x=>(!x.kind||x.kind==="it")&&(x.slotIds||[x.id]).includes(id));
+  if(!confirm("Освободить это время"+(inf.name?" ("+inf.name+")":"")+(r?" и удалить связанную заявку":"")+"?"))return;
+  if(r)await delReq(r);else await deleteDoc(doc(db,"slots",id)).catch(()=>alert("Нет доступа"))}
 function calView(app){
   const dl=dayList();if(!calDay||!dl.some(x=>x.k===calDay))calDay=dl.length?dl[0].k:null;
   const c=el("div",{class:"card"},el("h2",{textContent:"Календарь занятости"}));
   if(!calDay){c.append(el("div",{class:"empty",textContent:"Рабочих дней пока нет."}));return app.append(c)}
   const ds=el("div",{class:"days"});
   dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(calDay===k?" sel":""),onclick:()=>{calDay=k;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
-  c.append(ds,el("div",{class:"sub",style:"margin:6px 0 10px",textContent:fmtD(calDay)+(staff?"":" · нажмите на свободное время, чтобы записаться")}));
+  c.append(ds,el("div",{class:"sub",style:"margin:6px 0 10px",textContent:fmtD(calDay)+(staff?" · нажмите на занятое время, чтобы освободить его":" · нажмите на свободное время, чтобы записаться")}));
   const tbl=el("table",{class:"cal"}),hr=el("tr",{},el("th",{textContent:"Время"}));
   specs.forEach(sp=>hr.append(el("th",{textContent:sp.name})));tbl.append(hr);
   timesFor(calDay).forEach(t=>{const tr=el("tr",{},el("td",{textContent:t,style:"font-weight:650"}));
     specs.forEach(sp=>{const id=sid(calDay,t,sp.email),bz=taken.has(id),inf=slotInfo[id]||{};
-      tr.append(el("td",{class:bz?"cb":"cf",textContent:bz?(inf.name||"Занято"):"Свободно",onclick:(bz||staff)?null:()=>{kind="it";spec=sp.email;selDay=calDay;selTime=t;tab="book";render()}}))});
+      tr.append(el("td",{class:bz?"cb":"cf",textContent:bz?(inf.name||"Занято"):"Свободно",onclick:staff?(bz?()=>freeSlot(id,inf):null):(bz?null:()=>{kind="it";spec=sp.email;selDay=calDay;selTime=t;tab="book";render()})}))});
     tbl.append(tr)});
   c.append(el("div",{style:"overflow-x:auto"},tbl));app.append(c)}
 function authForm(app){
