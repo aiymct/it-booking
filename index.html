@@ -50,7 +50,7 @@ const ST={pending:"Ожидает",accepted:"Принято",working:"В раб�
 // ВАШ НОМЕР WHATSAPP: только цифры, с кодом страны, без + и пробелов
 const WA="77767271270";
 const DEF={start:"09:00",end:"17:00",ls:"12:00",le:"13:00",dur:30,days:[1,2,3,4,5],off:[]};
-let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],specs=[],slotInfo={},calDay=null,spec="",mineOnly=true,subs=[],mode="login",err="";
+let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],specs=[],slotInfo={},calDay=null,cnt=1,spec="",mineOnly=true,subs=[],mode="login",err="";
 let kind="it",tab="book",selDay=null,selTime=null,name="",reason=REASONS[0],note="",files=[],copies=1,paper="Обычная",color="Чёрно-белая",upMsg="";
 const $=id=>document.getElementById(id);
 function el(t,o={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(o)){if(a==="class")e.className=v;else e[a]=v}k.flat().forEach(c=>e.append(c));return e}
@@ -92,8 +92,10 @@ const google=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(e.c
 async function book(){
   keep();if(!name.trim()||!selDay||!selTime){alert("Укажите имя, день и время");return}
   if(!spec){alert("Выберите специалиста");return}const id=sid(selDay,selTime,spec),b=writeBatch(db);
-  b.set(doc(db,"slots",id),{uid:user.uid,name:name.trim()});
-  b.set(doc(db,"requests",id),{kind:"it",spec,name:name.trim(),reason,note:note.trim(),status:"pending",uid:user.uid,created:Date.now()});
+  const ts=timesFor(selDay),i0=ts.indexOf(selTime),n=Math.max(1,Math.min(cnt,maxRun(selDay,spec,selTime))),ids=[];
+  for(let k=0;k<n;k++){const x=sid(selDay,ts[i0+k],spec);ids.push(x);b.set(doc(db,"slots",x),{uid:user.uid,name:name.trim()})}
+  const until=hhmm(mins(ts[i0+n-1])+cfg.dur);
+  b.set(doc(db,"requests",id),{kind:"it",spec,slotIds:ids,until,name:name.trim(),reason,note:note.trim(),status:"pending",uid:user.uid,created:Date.now()});
   try{await b.commit();selTime=null;note="";tab="mine"}catch(e){alert("Это время уже занято или нет доступа");selTime=null}render()}
 async function submitQ(){
   keep();if(!name.trim()){alert("Укажите имя");return}
@@ -108,7 +110,7 @@ async function upload(list){
 async function wipe(r){const left=[];for(const f of r.files||[]){try{await deleteObject(ref(st,f.path))}catch(e){if(e.code!=="storage/object-not-found")left.push(f)}}return left}
 const upd=(r,o)=>updateDoc(doc(db,"requests",r.id),o).catch(()=>alert("Нет доступа"));
 async function finish(r){const n=(r.files||[]).length,left=await wipe(r);await upd(r,{status:"done",finishedAt:Date.now(),files:left,filesCleared:n-left.length});if(left.length)alert("Часть файлов не удалось удалить, попробуйте ещё раз")}
-async function delReq(r){await wipe(r);const b=writeBatch(db);b.delete(doc(db,"requests",r.id));if(!r.kind||r.kind==="it")b.delete(doc(db,"slots",r.id));await b.commit().catch(()=>alert("Нет доступа"))}
+async function delReq(r){await wipe(r);const b=writeBatch(db);b.delete(doc(db,"requests",r.id));if(!r.kind||r.kind==="it")(r.slotIds||[r.id]).forEach(x=>b.delete(doc(db,"slots",x)));await b.commit().catch(()=>alert("Нет доступа"))}
 async function openFile(f){const w=window.open("","_blank");try{w.location=await getDownloadURL(ref(st,f.path))}catch(e){w.close();alert("Файл недоступен")}}
 async function saveCfg(){readForm();if(mins(draft.start)>=mins(draft.end)||mins(draft.ls)>mins(draft.le)){alert("Проверьте время начала, конца и обеда");return}
   try{await setDoc(doc(db,"settings","config"),draft);draft=null;alert("Сохранено")}catch(e){alert("Не удалось сохранить")}render()}
@@ -122,7 +124,7 @@ function reqRow(r,adm){
     if(r.status==="working")act.append(el("button",{class:"p",textContent:"✓ Сделано",onclick:()=>finish(r)}));
     act.append(el("button",{class:"d",textContent:r.status==="pending"?"Отклонить":"Удалить",onclick:()=>delReq(r)}));
   }else if(r.status==="pending")act.append(el("button",{class:"d",textContent:"Отменить",onclick:()=>delReq(r)}));
-  const title=r.kind==="print"?"🖨 Печать":r.kind==="insta"?"📸 Публикация в Instagram":fmtD(p.date)+", "+p.time;
+  const title=r.kind==="print"?"🖨 Печать":r.kind==="insta"?"📸 Публикация в Instagram":fmtD(p.date)+", "+p.time+(r.until?"–"+r.until:"");
   const det=r.kind==="print"?r.copies+" шт. · "+r.paper+" бумага · "+r.color:r.kind==="insta"?"Instagram":r.reason;
   const fl=el("div",{});if(r.filesCleared)fl.append(el("div",{class:"sub",style:"margin:0",textContent:"🗑 Файлы удалены после выполнения"}));
   if(r.kind&&r.kind!=="it"){const code=r.id.slice(-4);fl.append(el("div",{class:"sub",style:"margin:0",textContent:"№ "+code}));if(!adm&&r.status!=="done"){const t=(r.kind==="print"?"Печать":"Instagram")+" №"+code+" — "+r.name+(r.kind==="print"?", "+r.copies+" шт., "+r.paper+", "+r.color:"");fl.append(el("a",{href:"https://wa.me/"+WA+"?text="+encodeURIComponent(t),target:"_blank",rel:"noopener",textContent:"📲 Отправить файл в WhatsApp",style:"color:var(--ac)"}))}}
@@ -130,12 +132,15 @@ function reqRow(r,adm){
   const tm=r.status==="working"&&r.startedAt?el("div",{class:"tm working",ts:r.startedAt,textContent:"⏱ В работе: "+fmtDur(Date.now()-r.startedAt)}):r.status==="done"&&r.startedAt&&r.finishedAt?el("div",{class:"sub",style:"margin:0",textContent:"⏱ Заняло: "+fmtDur(r.finishedAt-r.startedAt)}):"";
   return el("div",{class:"row"},el("div",{},el("div",{},el("b",{textContent:title})," ",el("span",{class:"b "+r.status,textContent:ST[r.status]})),
     el("div",{textContent:(adm?r.name+" · ":"")+det}),fl,r.spec?el("div",{class:"sub",style:"margin:0",textContent:"Специалист: "+specName(r.spec)}):"",r.by?el("div",{class:"sub",style:"margin:0",textContent:"👤 "+r.by}):"",tm,r.note?el("div",{class:"sub",style:"margin:0",textContent:r.note}):""),act)}
-function keep(){if($("nm"))name=$("nm").value;if($("rs"))reason=$("rs").value;if($("nt"))note=$("nt").value;if($("cp"))copies=Math.max(1,+$("cp").value||1);if($("pp"))paper=$("pp").value;if($("cl"))color=$("cl").value}
+function keep(){if($("nm"))name=$("nm").value;if($("rs"))reason=$("rs").value;if($("nt"))note=$("nt").value;if($("cp"))copies=Math.max(1,+$("cp").value||1);if($("pp"))paper=$("pp").value;if($("cn"))cnt=+$("cn").value||1;if($("cl"))color=$("cl").value}
 function readForm(){if(!$("cs"))return;draft={start:$("cs").value,end:$("ce").value,ls:$("cls").value,le:$("cle").value,dur:+$("cd").value,days:[0,1,2,3,4,5,6].filter(i=>$("wd"+i).checked),off:draft.off}}
 const specName=e=>(specs.find(s=>s.email===e)||{name:e}).name;
 function specBar(any){const w=el("div",{class:"slots"});
   if(any)w.append(el("button",{class:spec===""?"sel":"",textContent:"Любой",onclick:()=>{spec="";render()}}));
   specs.forEach(s=>w.append(el("button",{class:spec===s.email?"sel":"",textContent:s.name,onclick:()=>{spec=s.email;selTime=null;render()}})));return w}
+const fmtMin=m=>(m>=60?Math.floor(m/60)+" ч":"")+(m%60?(m>=60?" ":"")+m%60+" мин":"");
+function maxRun(date,sp,t){const ts=timesFor(date),i=ts.indexOf(t);if(i<0)return 1;let n=1;
+  while(n<8&&i+n<ts.length&&mins(ts[i+n])===mins(ts[i+n-1])+cfg.dur&&!taken.has(sid(date,ts[i+n],sp)))n++;return n}
 function calView(app){
   const dl=dayList();if(!calDay||!dl.some(x=>x.k===calDay))calDay=dl.length?dl[0].k:null;
   const c=el("div",{class:"card"},el("h2",{textContent:"Календарь занятости"}));
@@ -176,7 +181,7 @@ function render(){
       dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(selDay===k?" sel":""),onclick:()=>{selDay=k;selTime=null;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
       c.append(ds);
       if(selDay&&spec){c.append(el("label",{textContent:"Время · "+fmtD(selDay)}));const w=el("div",{class:"slots"});
-        timesFor(selDay).forEach(t=>{const bz=taken.has(sid(selDay,t,spec));w.append(el("button",{class:"slot"+(bz?" busy":"")+(selTime===t?" sel":""),disabled:bz,textContent:t,onclick:()=>{selTime=t;render()}}))});c.append(w)}
+        timesFor(selDay).forEach(t=>{const bz=taken.has(sid(selDay,t,spec));w.append(el("button",{class:"slot"+(bz?" busy":"")+(selTime===t?" sel":""),disabled:bz,textContent:t,onclick:()=>{selTime=t;cnt=1;render()}}))});c.append(w);if(selTime){const mx=maxRun(selDay,spec,selTime);if(cnt>mx)cnt=mx;c.append(el("label",{textContent:"Длительность работы"}),el("select",{id:"cn"},Array.from({length:mx},(_,k)=>el("option",{value:k+1,textContent:fmtMin((k+1)*cfg.dur),selected:k+1===cnt}))))}}
       c.append(el("label",{textContent:"Причина обращения"}),el("select",{id:"rs"},REASONS.map(r=>el("option",{textContent:r,selected:r===reason}))),
         el("label",{textContent:"Подробности (необязательно)"}),el("textarea",{id:"nt",rows:3,value:note}),el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Записаться",onclick:book})));
     }else{
