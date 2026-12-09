@@ -1,29 +1,35 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>Запись к IT-специалисту</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=cyrillic&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff7fa;--bg2:#fdeef5;--card:#fff;--tx:#2d1b26;--mu:#8a7080;--ac:#db2777;--acx:#fff;--bd:#f6dbe8;--ok:#15803d;--wa:#b45309;--er:#be123c;--sh:0 10px 34px rgba(219,39,119,.08);--sh2:0 3px 10px rgba(219,39,119,.12);color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1218;--bg2:#241820;--card:#2a1c25;--tx:#f7e8f0;--mu:#b9a0ae;--ac:#f472b6;--acx:#2b0a1a;--bd:#43303c;--ok:#4ade80;--wa:#fbbf24;--er:#fb7185;--sh:0 10px 34px rgba(0,0,0,.35);--sh2:0 3px 10px rgba(0,0,0,.3);color-scheme:dark}}
+:root{--bg:rgba(255,255,255,.12);--card:rgba(255,255,255,.14);--tx:#fff;--mu:rgba(255,255,255,.78);--ac:#fff;--acx:#be185d;--bd:rgba(255,255,255,.55);--ok:#bbf7d0;--wa:#fde68a;--er:#fde047;--sh:0 24px 60px rgba(110,8,55,.35);--sh2:0 6px 18px rgba(110,8,55,.3);color-scheme:dark}
+html{background:#be185d}
+body{margin:0;min-height:100vh;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201440%20900%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22%23fff%22%20fill-opacity%3D%22.13%22%20d%3D%22M0%200h1440v170C1200%2090%201000%2040%20780%20120S300%20330%200%20200z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20fill-opacity%3D%22.09%22%20d%3D%22M0%20420C240%20300%20420%20380%20700%20470s560%2040%20740-110v650H0z%22/%3E%3Cpath%20fill%3D%22%23000%22%20fill-opacity%3D%22.07%22%20d%3D%22M0%20700C300%20620%20520%20760%20820%20740s460-120%20620-60v220H0z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20fill-opacity%3D%22.08%22%20d%3D%22M0%20820C300%20760%20560%20880%20900%20840s380-60%20540-10v70H0z%22/%3E%3C/svg%3E") center/100% 100% no-repeat fixed,linear-gradient(135deg,#ff6fa5 0%,#e0457f 45%,#be185d 100%) fixed;color:var(--tx);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:inherit}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.55)}
+option{color:#2d1b26;background:#fff}
+a{text-decoration:underline}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px) no-repeat,var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
-h1{font-size:1.7rem;font-weight:750;letter-spacing:-.02em;margin:6px 0 4px}h2{font-size:1.1rem;font-weight:700;margin:0 0 14px}
+h1{font-size:2.1rem;font-weight:800;letter-spacing:-.01em;margin:6px 0 4px;line-height:1.15}h2{font-size:1.1rem;font-weight:700;margin:0 0 14px}
 .sub{color:var(--mu);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;margin-bottom:20px;box-shadow:var(--sh)}
+.card{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:22px;margin-bottom:20px;box-shadow:var(--sh)}
 label{display:block;font-size:.82rem;font-weight:600;color:var(--mu);margin:16px 0 6px}
 input,select,textarea,button{font:inherit;color:var(--tx)}
-input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);transition:border-color .15s,box-shadow .15s}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent)}
+input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--bd);border-radius:8px;background:rgba(255,255,255,.12);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(255,255,255,.2)}
 input[type=checkbox]{width:auto;accent-color:var(--ac)}
-button{padding:10px 18px;border:1.5px solid var(--bd);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500;transition:transform .12s,box-shadow .12s,border-color .12s}
-button:hover:not(:disabled){border-color:var(--ac);box-shadow:var(--sh2);transform:translateY(-1px)}
-button.p,.sel{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:650}
+button{padding:10px 20px;border:2px solid #fff;border-radius:6px;background:transparent;cursor:pointer;font-weight:600;transition:transform .12s,box-shadow .12s,border-color .12s}
+button:hover:not(:disabled){background:rgba(255,255,255,.18);box-shadow:var(--sh2);transform:translateY(-1px)}
+button.p,.sel{background:#fff;color:#be185d;border-color:#fff;font-weight:700}button.p:hover:not(:disabled){background:#fff1f7}
 button.d{color:var(--er)}button:disabled{opacity:.45;cursor:default}
 .slots{display:flex;flex-wrap:wrap;gap:10px}.days{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
-.dbtn{min-width:68px;line-height:1.25;flex:0 0 auto;border-radius:18px;padding:10px 8px}.dbtn small{display:block;opacity:.7;font-size:.75rem}
+.dbtn{min-width:68px;line-height:1.25;flex:0 0 auto;border-radius:10px;padding:10px 8px}.dbtn small{display:block;opacity:.7;font-size:.75rem}
 .slot{min-width:88px}.busy{opacity:.4;text-decoration:line-through}
-.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0;padding-top:0}
-.b{font-size:.72rem;font-weight:650;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 0;border-top:1px solid rgba(255,255,255,.3)}.row:first-child{border-top:0;padding-top:0}
+.b{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.18)}
 .pending{color:var(--wa)}.accepted{color:var(--ok)}.working{color:var(--ac)}.done{color:var(--mu)}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
@@ -32,11 +38,11 @@ button.d{color:var(--er)}button:disabled{opacity:.45;cursor:default}
 a{color:var(--ac);font-weight:600}
 table.cal{border-collapse:separate;border-spacing:0 6px;width:100%;min-width:300px}
 .cal th{text-align:left;font-size:.8rem;color:var(--mu);font-weight:650;padding:4px 10px}
-.cal td{padding:10px;font-size:.92rem;background:var(--bg);border-radius:10px}
+.cal td{padding:10px;font-size:.92rem;background:var(--bg);border-radius:8px}
 .cal td:first-child{background:none}
-.cal td.cb{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-weight:650}
-.cal td.cf{color:var(--mu);cursor:pointer}.cal td.cf:hover{outline:1.5px solid var(--ac)}
-@media(max-width:480px){.card{padding:18px;border-radius:18px}h1{font-size:1.45rem}}
+.cal td.cb{background:#fff;color:#be185d;font-weight:700}
+.cal td.cf{color:var(--mu);cursor:pointer}.cal td.cf:hover{outline:2px solid #fff}
+@media(max-width:480px){.card{padding:18px}h1{font-size:1.6rem}}
 </style></head><body><main><div class="top"><h1>Запись к IT-специалисту</h1><button id="out" hidden>Выйти</button></div><p class="sub" id="sub"></p><div id="app"></div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -79,13 +85,16 @@ onAuthStateChanged(auth,async u=>{
   subs.push(onSnapshot(collection(db,"staff"),s=>{staffList=s.docs.map(d=>d.id);specs=s.docs.map(d=>({email:d.id,name:d.data().name||d.id.split("@")[0]}));render()},er));
   render();
 });
+const FAKE="@it-booking.app";
+function toEmail(v){v=v.trim().toLowerCase();return v.includes("@")?v:v+FAKE}
 async function login(){
-  err="";const em=$("em").value.trim(),pw=$("pw").value;
+  err="";const raw=$("em").value.trim(),pw=$("pw").value,em=toEmail(raw);
   try{
     if(mode==="signup"){const n=$("dn").value.trim();if(!n){err="Введите имя";return render()}
-      const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});sendEmailVerification(c.user).catch(()=>{});name=n}
+      if(!/^[a-z0-9._-]{3,20}$/i.test(raw)){err="Логин: 3–20 символов, латинские буквы, цифры, . _ -";return render()}
+      const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});name=n}
     else await signInWithEmailAndPassword(auth,em,pw);
-  }catch(e){err=e.code==="auth/invalid-credential"?"Неверный email или пароль":e.code==="auth/email-already-in-use"?"Этот email уже зарегистрирован":e.code==="auth/weak-password"?"Пароль минимум 6 символов":"Ошибка: "+e.code;render()}
+  }catch(e){err=e.code==="auth/invalid-credential"?"Неверный логин или пароль":e.code==="auth/email-already-in-use"?"Такой логин уже занят":e.code==="auth/weak-password"?"Пароль минимум 6 символов":e.code==="auth/invalid-email"?"Неверный логин":"Ошибка: "+e.code;render()}
 }
 const google=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(e.code==="auth/cancelled-popup-request"||e.code==="auth/popup-closed-by-user")return;err="Ошибка: "+e.code;render()});
 // ---- действия ----
@@ -160,13 +169,17 @@ function calView(app){
     tbl.append(tr)});
   c.append(el("div",{style:"overflow-x:auto"},tbl));app.append(c)}
 function authForm(app){
-  const c=el("div",{class:"card"},el("h2",{textContent:mode==="login"?"Вход":"Регистрация"}));
+  const st=mode==="staff";
+  const c=el("div",{class:"card"},el("h2",{textContent:st?"Вход для специалистов":mode==="login"?"Вход":"Регистрация"}));
   if(mode==="signup")c.append(el("label",{textContent:"Фамилия Имя Отчество"}),el("input",{id:"dn"}));
-  c.append(el("label",{textContent:"Email"}),el("input",{id:"em",type:"email"}),el("label",{textContent:"Пароль"}),el("input",{id:"pw",type:"password"}));
+  c.append(el("label",{textContent:st?"Email":"Логин"}),el("input",{id:"em",type:"text",autocapitalize:"none",autocomplete:"username",placeholder:st?"":"например: ivanova"}),el("label",{textContent:"Пароль"}),el("input",{id:"pw",type:"password",autocomplete:mode==="signup"?"new-password":"current-password"}));
+  if(mode==="signup")c.append(el("p",{class:"sub",textContent:"Запомните логин и пароль: восстановить их сам сайт не может, пароль сбросит специалист."}));
   if(err)c.append(el("p",{style:"color:var(--er)",textContent:err}));
-  c.append(el("div",{class:"slots",style:"margin-top:12px"},el("button",{class:"p",textContent:mode==="login"?"Войти":"Зарегистрироваться",onclick:login}),
-    el("button",{textContent:"Войти через Google",onclick:google}),el("button",{textContent:mode==="login"?"Создать аккаунт":"У меня есть аккаунт",onclick:()=>{mode=mode==="login"?"signup":"login";err="";render()}})));
-  app.append(c)}
+  const go=(m)=>()=>{mode=m;err="";render()};
+  const row=el("div",{class:"slots",style:"margin-top:12px"},el("button",{class:"p",textContent:mode==="signup"?"Зарегистрироваться":"Войти",onclick:login}));
+  if(st)row.append(el("button",{textContent:"Войти через Google",onclick:google}),el("button",{textContent:"Я преподаватель",onclick:go("login")}));
+  else row.append(el("button",{textContent:mode==="login"?"Создать аккаунт":"У меня есть аккаунт",onclick:go(mode==="login"?"signup":"login")}),el("button",{textContent:"Вход для специалистов",onclick:go("staff")}));
+  c.append(row);app.append(c)}
 function render(){
   keep();const app=$("app");app.textContent="";
   if(!user){$("sub").textContent="Войдите, чтобы записаться";return authForm(app)}
