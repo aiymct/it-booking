@@ -50,8 +50,8 @@ $("out").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
   subs.forEach(f=>f());subs=[];user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
   if(!u){render();return}
-  try{staff=(await getDoc(doc(db,"staff",u.email.toLowerCase()))).exists()&&u.emailVerified}catch(e){}
-  if(staff)updateDoc(doc(db,"staff",u.email.toLowerCase()),{name:u.displayName||u.email}).catch(()=>{});
+  let sd=null;try{sd=await getDoc(doc(db,"staff",u.email.toLowerCase()));staff=sd.exists()&&u.emailVerified}catch(e){}
+  if(staff&&sd&&!sd.data().name)updateDoc(doc(db,"staff",u.email.toLowerCase()),{name:u.displayName||u.email}).catch(()=>{});
   name=name||u.displayName||"";tab=staff?"reqs":"book";
   const er=e=>{err="Ошибка доступа к данным: "+e.code;render()};
   subs.push(onSnapshot(doc(db,"settings","config"),s=>{cfg=s.exists()?{...DEF,...s.data()}:DEF;render()},er));
@@ -170,7 +170,7 @@ function render(){
     c.append(wd,el("label",{textContent:"Выходные и отпуска"}),ow,el("div",{class:"g",style:"margin-top:8px"},el("input",{id:"od",type:"date"}),el("button",{textContent:"Добавить выходной",onclick:()=>{readForm();const v=$("od").value;if(v&&!draft.off.includes(v))draft.off.push(v);render()}})),
       el("div",{style:"margin-top:14px"},el("button",{class:"p",textContent:"Сохранить",onclick:saveCfg})));app.append(c);
     const s=el("div",{class:"card"},el("h2",{textContent:"IT-специалисты (email)"}));
-    staffList.forEach(e=>s.append(el("div",{class:"row"},el("span",{textContent:e}),e===user.email.toLowerCase()?"":el("button",{class:"d",textContent:"Убрать",onclick:()=>deleteDoc(doc(db,"staff",e))}))));
+    specs.forEach(sp=>{const inp=el("input",{value:sp.name,style:"max-width:240px"});s.append(el("div",{class:"row"},el("div",{},el("div",{class:"sub",style:"margin:0",textContent:sp.email}),inp),el("div",{class:"slots"},el("button",{class:"p",textContent:"Сохранить имя",onclick:()=>{const v=inp.value.trim();if(v)updateDoc(doc(db,"staff",sp.email),{name:v}).then(()=>alert("Сохранено")).catch(()=>alert("Нет доступа"))}}),sp.email===user.email.toLowerCase()?"":el("button",{class:"d",textContent:"Убрать",onclick:()=>deleteDoc(doc(db,"staff",sp.email))}))))});
     s.append(el("div",{class:"g",style:"margin-top:8px"},el("input",{id:"se",type:"email",placeholder:"email коллеги"}),el("button",{textContent:"Добавить",onclick:()=>{const v=$("se").value.trim().toLowerCase();if(v)setDoc(doc(db,"staff",v),{added:Date.now()})}})));app.append(s)}
 }
 setInterval(()=>document.querySelectorAll(".tm").forEach(e=>{e.textContent="⏱ В работе: "+fmtDur(Date.now()-e.ts)}),1000);
