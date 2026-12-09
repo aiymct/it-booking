@@ -43,6 +43,11 @@ table.cal{border-collapse:separate;border-spacing:0 6px;width:100%;min-width:300
 .cal td.cb{background:#fff;color:#be185d;font-weight:700}
 .cal td.cf{color:var(--mu);cursor:pointer}.cal td.cf:hover{outline:2px solid #fff}
 @media(max-width:480px){.card{padding:18px}h1{font-size:1.6rem}}
+.hint{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px 18px;margin-bottom:20px;line-height:1.55}
+.hint summary{cursor:pointer;font-weight:700;font-size:1.02rem}
+.hint ol,.hint ul{margin:10px 0 4px;padding-left:22px}.hint li{margin:7px 0}.hint p{margin:10px 0 0}
+.hint.w{background:rgba(253,230,138,.22);border-color:rgba(253,230,138,.7)}
+.tip{font-size:.84rem;color:var(--mu);margin:-2px 0 8px;line-height:1.4}
 </style></head><body><main><div class="top"><h1>Запись к IT-специалисту</h1><button id="out" hidden>Выйти</button></div><p class="sub" id="sub"></p><div id="app"></div></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -60,6 +65,9 @@ let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[
 let kind="it",tab="book",selDay=null,selTime=null,name="",reason=REASONS[0],note="",files=[],copies=1,paper="Обычная",color="Чёрно-белая",upMsg="";
 const $=id=>document.getElementById(id);
 function el(t,o={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(o)){if(a==="class")e.className=v;else e[a]=v}k.flat().forEach(c=>e.append(c));return e}
+let helpOpen=true;
+const hint=(h,cls)=>el("div",{class:"hint"+(cls?" "+cls:""),innerHTML:h});
+const tip=t=>el("div",{class:"tip",textContent:t});
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m},hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const fmtD=d=>new Date(d+"T00:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
@@ -156,7 +164,7 @@ async function freeSlot(id,inf){
   if(r)await delReq(r);else await deleteDoc(doc(db,"slots",id)).catch(()=>alert("Нет доступа"))}
 function calView(app){
   const dl=dayList();if(!calDay||!dl.some(x=>x.k===calDay))calDay=dl.length?dl[0].k:null;
-  const c=el("div",{class:"card"},el("h2",{textContent:"Календарь занятости"}));
+  const c=el("div",{class:"card"},el("h2",{textContent:"Календарь занятости"}));if(!staff)c.append(hint("<b>Что это?</b> Здесь видно, когда специалисты заняты.<ol><li>Нажмите на день.</li><li>В таблице: <b>белая ячейка с именем</b> — время занято этим человеком. <b>«Свободно»</b> — можно записаться.</li><li>Нажмите на «Свободно» — откроется запись на это время.</li></ol>"));
   if(!calDay){c.append(el("div",{class:"empty",textContent:"Рабочих дней пока нет."}));return app.append(c)}
   const ds=el("div",{class:"days"});
   dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(calDay===k?" sel":""),onclick:()=>{calDay=k;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
@@ -179,7 +187,11 @@ function authForm(app){
   const row=el("div",{class:"slots",style:"margin-top:12px"},el("button",{class:"p",textContent:mode==="signup"?"Зарегистрироваться":"Войти",onclick:login}));
   if(st)row.append(el("button",{textContent:"Войти через Google",onclick:google}),el("button",{textContent:"Я преподаватель",onclick:go("login")}));
   else row.append(el("button",{textContent:mode==="login"?"Создать аккаунт":"У меня есть аккаунт",onclick:go(mode==="login"?"signup":"login")}),el("button",{textContent:"Вход для специалистов",onclick:go("staff")}));
-  c.append(row);app.append(c)}
+  c.append(row);
+  if(!st&&mode==="login")app.append(hint("<b>👋 Вы здесь впервые?</b><ol><li>Нажмите кнопку <b>«Создать аккаунт»</b>.</li><li>Впишите своё имя, придумайте <b>логин</b> (латинскими буквами, например <b>ivanova</b>) и <b>пароль</b> (минимум 6 символов).</li><li>Нажмите <b>«Зарегистрироваться»</b> — вы сразу попадёте на сайт.</li></ol><p><b>Уже регистрировались?</b> Впишите свой логин и пароль и нажмите <b>«Войти»</b>.</p><p>✏️ Запишите логин и пароль, чтобы не забыть.</p>"));
+  if(!st&&mode==="signup")app.append(hint("<b>Как зарегистрироваться</b><ol><li>Впишите <b>фамилию, имя, отчество</b>.</li><li>Придумайте <b>логин</b>: только латинские буквы и цифры, без пробелов. Например: <b>ivanova</b>.</li><li>Придумайте <b>пароль</b>: минимум 6 символов.</li><li>Нажмите <b>«Зарегистрироваться»</b>.</li></ol><p>Регистрация нужна только один раз. Потом заходите через «Вход».</p>"));
+  if(st)app.append(hint("Эта страница <b>только для IT-специалистов</b>. Если вы преподаватель — нажмите <b>«Я преподаватель»</b>.","w"));
+  app.append(c)}
 function render(){
   keep();const app=$("app");app.textContent="";
   if(!user){$("sub").textContent="Войдите, чтобы записаться";return authForm(app)}
@@ -188,34 +200,37 @@ function render(){
   if(!defs.some(d=>d[0]===tab))tab=defs[0][0];
   const tabs=el("div",{class:"tabs"});defs.forEach(([k,t])=>tabs.append(el("button",{class:tab===k?"sel":"",textContent:t,onclick:()=>{tab=k;render()}})));app.append(tabs);
   if(tab==="book"){
+    const hp=el("details",{class:"hint",open:helpOpen,ontoggle:e=>{helpOpen=e.target.open}},el("summary",{textContent:"❓ Как пользоваться сайтом (нажмите, чтобы свернуть)"}));
+    hp.append(el("div",{innerHTML:"<p><b>Выберите, что вам нужно</b> (три кнопки ниже):</p><ul><li><b>🛠 IT-помощь</b> — специалист придёт к вам: сломался компьютер, проектор, нет Wi-Fi, принтер, забыли пароль. Нужно выбрать <b>день и время</b>.</li><li><b>🖨 Печать</b> — нужно что-то распечатать. Время выбирать <b>не нужно</b>.</li><li><b>📸 Instagram</b> — нужно выложить фото или видео в Instagram. Время выбирать <b>не нужно</b>.</li></ul><p><b>Что будет после отправки?</b> Заявка появится во вкладке <b>«Мои записи»</b>. Там видно статус: <b>Ожидает</b> → <b>Принято</b> → <b>В работе</b> → <b>Выполнено</b>.</p>"}));app.append(hp);
     const kb=el("div",{class:"tabs"});[["it","🛠 IT-помощь"],["print","🖨 Печать"],["insta","📸 Instagram"]].forEach(([k,t])=>kb.append(el("button",{class:kind===k?"sel":"",textContent:t,onclick:()=>{kind=k;files=[];spec="";render()}})));app.append(kb);
     const pr=kind==="print",c=el("div",{class:"card"},el("h2",{textContent:kind==="it"?"Новая запись":pr?"Заявка на печать":"Пост в Instagram"}));
-    c.append(el("label",{textContent:"Ваше имя"}),el("input",{id:"nm",value:name,placeholder:"Фамилия Имя Отчество"}));
+    c.append(hint(kind==="it"?"<b>Как записаться за 1 минуту:</b><ol><li>Впишите своё имя.</li><li>Нажмите на имя специалиста.</li><li>Нажмите на день.</li><li>Нажмите на время. Белое — свободно, зачёркнутое — занято.</li><li>Если работа долгая — выберите «Длительность работы». Одно окошко времени = "+cfg.dur+" мин.</li><li>Выберите причину и напишите, что случилось (и номер кабинета).</li><li>Нажмите <b>«Записаться»</b>. Больше ничего делать не нужно — просто приходите в выбранное время.</li></ol>":kind==="print"?"<b>Как заказать печать:</b><ol><li>Впишите своё имя.</li><li>Выберите количество копий, бумагу и цвет печати.</li><li>Нажмите <b>«Отправить»</b>.</li><li>Откроется вкладка «Мои записи». Нажмите <b>«📲 Отправить файл в WhatsApp»</b>.</li><li>Откроется WhatsApp с готовым сообщением. Нажмите скрепку 📎, выберите документ и отправьте.</li></ol><p><b>Важно:</b> пока вы не отправите файл в WhatsApp, печать не начнётся.</p>":"<b>Как выложить пост в Instagram:</b><ol><li>Впишите своё имя.</li><li>Напишите описание — текст, который будет под фото или видео.</li><li>Нажмите <b>«Отправить»</b>.</li><li>Откроется вкладка «Мои записи». Нажмите <b>«📲 Отправить файл в WhatsApp»</b>.</li><li>Откроется WhatsApp с готовым сообщением. Нажмите скрепку 📎, выберите фото или видео и отправьте.</li></ol><p><b>Важно:</b> пока вы не отправите фото или видео в WhatsApp, пост не будет опубликован.</p>"));
+      c.append(el("label",{textContent:"Ваше имя"}),tip("Фамилия и имя, чтобы специалист знал, кто вы."),el("input",{id:"nm",value:name,placeholder:"Фамилия Имя Отчество"}));
     if(kind==="it"){
       if(!spec&&specs.length===1)spec=specs[0].email;
-      c.append(el("label",{textContent:"Специалист"}),specBar(false));c.append(el("label",{textContent:"День"}));const ds=el("div",{class:"days"}),dl=dayList();
+      c.append(el("label",{textContent:"Специалист"}),tip("Нажмите на имя того, к кому хотите записаться."),specBar(false));c.append(el("label",{textContent:"День"}),tip("Нажмите на нужное число. Показаны только рабочие дни."));const ds=el("div",{class:"days"}),dl=dayList();
       if(!dl.length)c.append(el("div",{class:"empty",textContent:"Свободных дней пока нет."}));
       dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(selDay===k?" sel":""),onclick:()=>{selDay=k;selTime=null;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
       c.append(ds);
-      if(selDay&&spec){c.append(el("label",{textContent:"Время · "+fmtD(selDay)}));const w=el("div",{class:"slots"});
-        timesFor(selDay).forEach(t=>{const bz=taken.has(sid(selDay,t,spec));w.append(el("button",{class:"slot"+(bz?" busy":"")+(selTime===t?" sel":""),disabled:bz,textContent:t,onclick:()=>{selTime=t;cnt=1;render()}}))});c.append(w);if(selTime){const mx=maxRun(selDay,spec,selTime);if(cnt>mx)cnt=mx;c.append(el("label",{textContent:"Длительность работы"}),el("select",{id:"cn"},Array.from({length:mx},(_,k)=>el("option",{value:k+1,textContent:fmtMin((k+1)*cfg.dur),selected:k+1===cnt}))))}}
-      c.append(el("label",{textContent:"Причина обращения"}),el("select",{id:"rs"},REASONS.map(r=>el("option",{textContent:r,selected:r===reason}))),
-        el("label",{textContent:"Подробности (необязательно)"}),el("textarea",{id:"nt",rows:3,value:note}),el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Записаться",onclick:book})));
+      if(selDay&&spec){c.append(el("label",{textContent:"Время · "+fmtD(selDay)}),tip("Нажмите на удобное время. Зачёркнутое время уже занято."));const w=el("div",{class:"slots"});
+        timesFor(selDay).forEach(t=>{const bz=taken.has(sid(selDay,t,spec));w.append(el("button",{class:"slot"+(bz?" busy":"")+(selTime===t?" sel":""),disabled:bz,textContent:t,onclick:()=>{selTime=t;cnt=1;render()}}))});c.append(w);if(selTime){const mx=maxRun(selDay,spec,selTime);if(cnt>mx)cnt=mx;c.append(el("label",{textContent:"Длительность работы"}),tip("Сколько времени нужно специалисту. Если проблема сложная — выберите больше. Выбрать можно только то время, которое свободно подряд."),el("select",{id:"cn"},Array.from({length:mx},(_,k)=>el("option",{value:k+1,textContent:fmtMin((k+1)*cfg.dur),selected:k+1===cnt}))))}}
+      c.append(el("label",{textContent:"Причина обращения"}),tip("Выберите, что случилось. Если ничего не подходит — «Другое»."),el("select",{id:"rs"},REASONS.map(r=>el("option",{textContent:r,selected:r===reason}))),
+        el("label",{textContent:"Подробности (необязательно)"}),tip("Например: «Кабинет 12, не включается проектор»."),el("textarea",{id:"nt",rows:3,value:note}),el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Записаться",onclick:book})));
     }else{
-      c.append(el("p",{class:"sub",textContent:"Файл вы отправите мне в WhatsApp: после кнопки «Отправить» в «Мои записи» появится ссылка."}));
+      c.append(el("p",{class:"sub",textContent:"⚠️ Файл прикрепляется не здесь. После кнопки «Отправить» откройте «Мои записи» и нажмите «📲 Отправить файл в WhatsApp»."}));
       if(upMsg)c.append(el("div",{class:"empty",textContent:upMsg}));
       files.forEach((f,i)=>c.append(el("div",{class:"row"},el("span",{textContent:"📎 "+f.name}),el("button",{class:"d",textContent:"✕",onclick:()=>{deleteObject(ref(st,f.path)).catch(()=>{});files.splice(i,1);render()}}))));
       if(pr){c.append(el("div",{class:"g"},el("div",{},el("label",{textContent:"Копий"}),el("input",{id:"cp",type:"number",min:1,value:copies})),
         el("div",{},el("label",{textContent:"Бумага"}),el("select",{id:"pp"},["Обычная","Глянцевая"].map(x=>el("option",{textContent:x,selected:x===paper}))))),
         el("label",{textContent:"Печать"}),el("select",{id:"cl"},["Чёрно-белая","Цветная"].map(x=>el("option",{textContent:x,selected:x===color}))))}
-      c.append(el("label",{textContent:"Специалист"}),specBar(true));c.append(el("label",{textContent:pr?"Комментарий (необязательно)":"Описание поста"}),el("textarea",{id:"nt",rows:4,value:note}),
+      if(pr)c.append(tip("Обычная бумага — для документов. Глянцевая — для фото, плакатов, грамот."));c.append(el("label",{textContent:"Специалист"}),tip("«Любой» — заявку возьмёт тот, кто свободен. Или выберите конкретного специалиста."),specBar(true));c.append(el("label",{textContent:pr?"Комментарий (необязательно)":"Описание поста"}),tip(pr?"Например: «Печатать с двух сторон» или «Нужно к 10:00».":"Текст, который будет написан под вашим фото или видео. Обязательно."),el("textarea",{id:"nt",rows:4,value:note}),
         el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Отправить",disabled:upMsg==="Загрузка…",onclick:submitQ})));
     }
     app.append(c)}
   if(tab==="cal")calView(app);
   if(tab==="mine"||tab==="reqs"){
     let list=Object.values(reqs).sort((a,b)=>a.id.localeCompare(b.id));if(staff&&mineOnly)list=list.filter(r=>!r.spec||r.spec===user.email.toLowerCase());const c=el("div",{class:"card"},el("h2",{textContent:staff?"Заявки":"Мои записи"}));
-    if(staff)c.append(el("button",{textContent:mineOnly?"Показаны мои · показать все":"Показаны все · только мои",onclick:()=>{mineOnly=!mineOnly;render()}}));if(!list.length)c.append(el("div",{class:"empty",textContent:"Заявок пока нет."}));list.forEach(r=>c.append(reqRow(r,staff)));app.append(c)}
+    if(!staff)c.append(hint("<b>Что означают статусы:</b><ul><li><b>Ожидает</b> — специалист ещё не увидел заявку. Пока она в этом статусе, её можно <b>«Отменить»</b>.</li><li><b>Принято</b> — специалист подтвердил заявку.</li><li><b>В работе</b> — специалист занимается ею прямо сейчас.</li><li><b>Выполнено</b> — всё готово.</li></ul><p>🖨 / 📸 Для печати и Instagram: нажмите <b>«📲 Отправить файл в WhatsApp»</b>, прикрепите файл и отправьте — иначе специалист не сможет начать.</p><p>🛠 Для IT-помощи ничего больше делать не нужно — просто приходите в выбранное время.</p>"));if(staff)c.append(el("button",{textContent:mineOnly?"Показаны мои · показать все":"Показаны все · только мои",onclick:()=>{mineOnly=!mineOnly;render()}}));if(!list.length)c.append(el("div",{class:"empty",textContent:staff?"Заявок пока нет.":"У вас пока нет заявок. Откройте вкладку «Записаться»."}));list.forEach(r=>c.append(reqRow(r,staff)));app.append(c)}
   if(tab==="set"){
     if(!draft)draft={...cfg,days:[...cfg.days],off:[...cfg.off]};
     const c=el("div",{class:"card"},el("h2",{textContent:"Рабочее время"}));
