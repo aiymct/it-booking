@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Запись к IT-специалисту</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mu:#6b7280;--ac:#2563eb;--acx:#fff;--bd:#e3e6ea;--ok:#15803d;--wa:#b45309;--er:#b91c1c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceef1;--mu:#9aa1ab;--ac:#5b8def;--acx:#0b1020;--bd:#31353c;--ok:#4ade80;--wa:#fbbf24;--er:#f87171;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:1.4rem;margin:8px 0 2px}h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 12px}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mu);margin:8px 0 4px}
+input,select,textarea,button{font:inherit;color:var(--tx)}input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+input[type=checkbox]{width:auto}button{padding:9px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--card);cursor:pointer}
+button.p,.sel{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}button.d{color:var(--er)}button:disabled{opacity:.5}
+.slots{display:flex;flex-wrap:wrap;gap:8px}.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.dbtn{min-width:64px;line-height:1.2;flex:0 0 auto}.dbtn small{display:block;opacity:.7}.slot{min-width:84px}.busy{opacity:.45;text-decoration:line-through}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
+.b{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.pending{color:var(--wa)}.accepted{color:var(--ok)}.working{color:var(--ac)}.done{color:var(--mu)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.empty{color:var(--mu)}
+.chk{display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--tx);font-size:1rem}.top{display:flex;justify-content:space-between;align-items:center}
+</style></head><body><main><div class="top"><h1>Запись к IT-специалисту</h1><button id="out" hidden>Выйти</button></div><p class="sub" id="sub"></p><div id="app"></div></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,updateProfile,sendEmailVerification}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+// ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ FIREBASE (Project settings → Your apps → Web)
+const app0=initializeApp({apiKey:"AIzaSyATh6M-79jgQIG4PtIX8TC3nxrdrKQANjI",authDomain:"college-it.firebaseapp.com",projectId:"college-it",storageBucket:"college-it.firebasestorage.app",appId:"1:143868577084:web:8829a0879624b484b8ca39"});
+const auth=getAuth(app0),db=getFirestore(app0);
+const REASONS=["Компьютер / ноутбук","Интернет / Wi‑Fi","Проектор / интерактивная доска","Принтер / сканер","Учётная запись / пароль","Программа / ПО","Другое"];
+const ST={pending:"Ожидает",accepted:"Принято",working:"В работе",done:"Выполнено"},WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+// ВАШ НОМЕР WHATSAPP: только цифры, с кодом страны, без + и пробелов
+const WA="77767271270";
+const DEF={start:"09:00",end:"17:00",ls:"12:00",le:"13:00",dur:30,days:[1,2,3,4,5],off:[]};
+let user=null,staff=false,cfg=DEF,draft=null,reqs={},taken=new Set(),staffList=[],subs=[],mode="login",err="";
+let kind="it",tab="book",selDay=null,selTime=null,name="",reason=REASONS[0],note="",files=[],copies=1,paper="Обычная",color="Чёрно-белая",upMsg="";
+const $=id=>document.getElementById(id);
+function el(t,o={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(o)){if(a==="class")e.className=v;else e[a]=v}k.flat().forEach(c=>e.append(c));return e}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m},hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const fmtD=d=>new Date(d+"T00:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+const sid=(d,t)=>d+"_"+t.replace(":",""),parse=id=>{const[d,t]=id.split("_");return{date:d,time:t.slice(0,2)+":"+t.slice(2)}};
+function timesFor(date){
+  if(!cfg.days.includes(new Date(date+"T00:00").getDay())||cfg.off.includes(date))return[];
+  const out=[],s=mins(cfg.start),e=mins(cfg.end),ls=mins(cfg.ls),le=mins(cfg.le),d=cfg.dur,n=new Date(),nm=n.getHours()*60+n.getMinutes();
+  for(let t=s;t+d<=e;t+=d){if(t<le&&t+d>ls)continue;if(date===iso(n)&&t<=nm)continue;out.push(hhmm(t))}return out}
+function dayList(){const a=[],n=new Date();for(let i=0;i<28;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i),k=iso(d);if(timesFor(k).length)a.push({k,d})}return a}
+const who=()=>user.displayName||user.email;
+// ---- вход ----
+$("out").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{
+  subs.forEach(f=>f());subs=[];user=u;staff=false;reqs={};taken=new Set();$("out").hidden=!u;
+  if(!u){render();return}
+  try{staff=(await getDoc(doc(db,"staff",u.email.toLowerCase()))).exists()&&u.emailVerified}catch(e){}
+  name=name||u.displayName||"";tab=staff?"reqs":"book";
+  const er=e=>{err="Ошибка доступа к данным: "+e.code;render()};
+  subs.push(onSnapshot(doc(db,"settings","config"),s=>{cfg=s.exists()?{...DEF,...s.data()}:DEF;render()},er));
+  subs.push(onSnapshot(collection(db,"slots"),s=>{taken=new Set(s.docs.map(d=>d.id));render()},er));
+  subs.push(onSnapshot(staff?collection(db,"requests"):query(collection(db,"requests"),where("uid","==",u.uid)),s=>{reqs={};s.docs.forEach(d=>reqs[d.id]={id:d.id,...d.data()});render()},er));
+  if(staff)subs.push(onSnapshot(collection(db,"staff"),s=>{staffList=s.docs.map(d=>d.id);render()},er));
+  render();
+});
+async function login(){
+  err="";const em=$("em").value.trim(),pw=$("pw").value;
+  try{
+    if(mode==="signup"){const n=$("dn").value.trim();if(!n){err="Введите имя";return render()}
+      const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});sendEmailVerification(c.user).catch(()=>{});name=n}
+    else await signInWithEmailAndPassword(auth,em,pw);
+  }catch(e){err=e.code==="auth/invalid-credential"?"Неверный email или пароль":e.code==="auth/email-already-in-use"?"Этот email уже зарегистрирован":e.code==="auth/weak-password"?"Пароль минимум 6 символов":"Ошибка: "+e.code;render()}
+}
+const google=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{err="Ошибка: "+e.code;render()});
+// ---- действия ----
+async function book(){
+  keep();if(!name.trim()||!selDay||!selTime){alert("Укажите имя, день и время");return}
+  const id=sid(selDay,selTime),b=writeBatch(db);
+  b.set(doc(db,"slots",id),{uid:user.uid});
+  b.set(doc(db,"requests",id),{kind:"it",name:name.trim(),reason,note:note.trim(),status:"pending",uid:user.uid,created:Date.now()});
+  try{await b.commit();selTime=null;note="";tab="mine"}catch(e){alert("Это время уже занято или нет доступа");selTime=null}render()}
+async function submitQ(){
+  keep();if(!name.trim()){alert("Укажите имя");return}
+  if(kind==="insta"&&!note.trim()){alert("Напишите описание поста");return}
+  const d={kind,name:name.trim(),note:note.trim(),status:"pending",uid:user.uid,created:Date.now()};
+  if(kind==="print"){d.copies=copies;d.paper=paper;d.color=color}
+  try{await setDoc(doc(db,"requests","q_"+Date.now()+"_"+Math.random().toString(36).slice(2,6)),d);files=[];note="";tab="mine"}catch(e){alert("Не удалось отправить")}render()}
+async function upload(list){
+  upMsg="Загрузка…";render();
+  for(const f of Array.from(list)){try{const path="uploads/"+user.uid+"/"+Date.now()+"_"+f.name.replace(/[^\w.\-]/g,"_");await uploadBytes(ref(st,path),f);files.push({path,name:f.name})}catch(e){upMsg="Не удалось загрузить "+f.name;render();return}}
+  upMsg="";render()}
+async function wipe(r){const left=[];for(const f of r.files||[]){try{await deleteObject(ref(st,f.path))}catch(e){if(e.code!=="storage/object-not-found")left.push(f)}}return left}
+const upd=(r,o)=>updateDoc(doc(db,"requests",r.id),o).catch(()=>alert("Нет доступа"));
+async function finish(r){const n=(r.files||[]).length,left=await wipe(r);await upd(r,{status:"done",finishedAt:Date.now(),files:left,filesCleared:n-left.length});if(left.length)alert("Часть файлов не удалось удалить, попробуйте ещё раз")}
+async function delReq(r){await wipe(r);const b=writeBatch(db);b.delete(doc(db,"requests",r.id));if(!r.kind||r.kind==="it")b.delete(doc(db,"slots",r.id));await b.commit().catch(()=>alert("Нет доступа"))}
+async function openFile(f){const w=window.open("","_blank");try{w.location=await getDownloadURL(ref(st,f.path))}catch(e){w.close();alert("Файл недоступен")}}
+async function saveCfg(){readForm();if(mins(draft.start)>=mins(draft.end)||mins(draft.ls)>mins(draft.le)){alert("Проверьте время начала, конца и обеда");return}
+  try{await setDoc(doc(db,"settings","config"),draft);draft=null;alert("Сохранено")}catch(e){alert("Не удалось сохранить")}render()}
+// ---- отображение ----
+const fmtDur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+" ч ":"")+m+" мин "+String(s%60).padStart(2,"0")+" с"};
+function reqRow(r,adm){
+  const act=el("div",{class:"slots"}),p=r.kind&&r.kind!=="it"?null:parse(r.id);
+  if(adm){
+    if(r.status==="pending")act.append(el("button",{textContent:"Принять",onclick:()=>upd(r,{status:"accepted"})}));
+    if(r.status==="pending"||r.status==="accepted")act.append(el("button",{class:"p",textContent:"▶ Начать работу",onclick:()=>upd(r,{status:"working",startedAt:Date.now(),by:who()})}));
+    if(r.status==="working")act.append(el("button",{class:"p",textContent:"✓ Сделано",onclick:()=>finish(r)}));
+    act.append(el("button",{class:"d",textContent:r.status==="pending"?"Отклонить":"Удалить",onclick:()=>delReq(r)}));
+  }else if(r.status==="pending")act.append(el("button",{class:"d",textContent:"Отменить",onclick:()=>delReq(r)}));
+  const title=r.kind==="print"?"🖨 Печать":r.kind==="insta"?"📸 Публикация в Instagram":fmtD(p.date)+", "+p.time;
+  const det=r.kind==="print"?r.copies+" шт. · "+r.paper+" бумага · "+r.color:r.kind==="insta"?"Instagram":r.reason;
+  const fl=el("div",{});if(r.filesCleared)fl.append(el("div",{class:"sub",style:"margin:0",textContent:"🗑 Файлы удалены после выполнения"}));
+  if(r.kind&&r.kind!=="it"){const code=r.id.slice(-4);fl.append(el("div",{class:"sub",style:"margin:0",textContent:"№ "+code}));if(!adm&&r.status!=="done"){const t=(r.kind==="print"?"Печать":"Instagram")+" №"+code+" — "+r.name+(r.kind==="print"?", "+r.copies+" шт., "+r.paper+", "+r.color:"");fl.append(el("a",{href:"https://wa.me/"+WA+"?text="+encodeURIComponent(t),target:"_blank",rel:"noopener",textContent:"📲 Отправить файл в WhatsApp",style:"color:var(--ac)"}))}}
+  (r.files||[]).forEach(f=>fl.append(el("div",{},el("button",{style:"border:0;padding:2px 0;color:var(--ac)",textContent:"📎 "+f.name,onclick:()=>openFile(f)}))));
+  const tm=r.status==="working"&&r.startedAt?el("div",{class:"tm working",ts:r.startedAt,textContent:"⏱ В работе: "+fmtDur(Date.now()-r.startedAt)}):r.status==="done"&&r.startedAt&&r.finishedAt?el("div",{class:"sub",style:"margin:0",textContent:"⏱ Заняло: "+fmtDur(r.finishedAt-r.startedAt)}):"";
+  return el("div",{class:"row"},el("div",{},el("div",{},el("b",{textContent:title})," ",el("span",{class:"b "+r.status,textContent:ST[r.status]})),
+    el("div",{textContent:(adm?r.name+" · ":"")+det}),fl,r.by?el("div",{class:"sub",style:"margin:0",textContent:"👤 "+r.by}):"",tm,r.note?el("div",{class:"sub",style:"margin:0",textContent:r.note}):""),act)}
+function keep(){if($("nm"))name=$("nm").value;if($("rs"))reason=$("rs").value;if($("nt"))note=$("nt").value;if($("cp"))copies=Math.max(1,+$("cp").value||1);if($("pp"))paper=$("pp").value;if($("cl"))color=$("cl").value}
+function readForm(){if(!$("cs"))return;draft={start:$("cs").value,end:$("ce").value,ls:$("cls").value,le:$("cle").value,dur:+$("cd").value,days:[0,1,2,3,4,5,6].filter(i=>$("wd"+i).checked),off:draft.off}}
+function authForm(app){
+  const c=el("div",{class:"card"},el("h2",{textContent:mode==="login"?"Вход":"Регистрация"}));
+  if(mode==="signup")c.append(el("label",{textContent:"Фамилия Имя Отчество"}),el("input",{id:"dn"}));
+  c.append(el("label",{textContent:"Email"}),el("input",{id:"em",type:"email"}),el("label",{textContent:"Пароль"}),el("input",{id:"pw",type:"password"}));
+  if(err)c.append(el("p",{style:"color:var(--er)",textContent:err}));
+  c.append(el("div",{class:"slots",style:"margin-top:12px"},el("button",{class:"p",textContent:mode==="login"?"Войти":"Зарегистрироваться",onclick:login}),
+    el("button",{textContent:"Войти через Google",onclick:google}),el("button",{textContent:mode==="login"?"Создать аккаунт":"У меня есть аккаунт",onclick:()=>{mode=mode==="login"?"signup":"login";err="";render()}})));
+  app.append(c)}
+function render(){
+  keep();const app=$("app");app.textContent="";
+  if(!user){$("sub").textContent="Войдите, чтобы записаться";return authForm(app)}
+  $("sub").textContent=(staff?"IT-специалист":"Преподаватель")+" · "+who()+(err?" · "+err:"");
+  const defs=staff?[["reqs","Заявки"],["set","Настройки"]]:[["book","Записаться"],["mine","Мои записи"]];
+  if(!defs.some(d=>d[0]===tab))tab=defs[0][0];
+  const tabs=el("div",{class:"tabs"});defs.forEach(([k,t])=>tabs.append(el("button",{class:tab===k?"sel":"",textContent:t,onclick:()=>{tab=k;render()}})));app.append(tabs);
+  if(tab==="book"){
+    const kb=el("div",{class:"tabs"});[["it","🛠 IT-помощь"],["print","🖨 Печать"],["insta","📸 Instagram"]].forEach(([k,t])=>kb.append(el("button",{class:kind===k?"sel":"",textContent:t,onclick:()=>{kind=k;files=[];render()}})));app.append(kb);
+    const pr=kind==="print",c=el("div",{class:"card"},el("h2",{textContent:kind==="it"?"Новая запись":pr?"Заявка на печать":"Пост в Instagram"}));
+    c.append(el("label",{textContent:"Ваше имя"}),el("input",{id:"nm",value:name,placeholder:"Фамилия Имя Отчество"}));
+    if(kind==="it"){
+      c.append(el("label",{textContent:"День"}));const ds=el("div",{class:"days"}),dl=dayList();
+      if(!dl.length)c.append(el("div",{class:"empty",textContent:"Свободных дней пока нет."}));
+      dl.forEach(({k,d})=>ds.append(el("button",{class:"dbtn"+(selDay===k?" sel":""),onclick:()=>{selDay=k;selTime=null;render()}},el("small",{textContent:WD[d.getDay()]}),String(d.getDate()),el("small",{textContent:d.toLocaleDateString("ru-RU",{month:"short"})}))));
+      c.append(ds);
+      if(selDay){c.append(el("label",{textContent:"Время · "+fmtD(selDay)}));const w=el("div",{class:"slots"});
+        timesFor(selDay).forEach(t=>{const bz=taken.has(sid(selDay,t));w.append(el("button",{class:"slot"+(bz?" busy":"")+(selTime===t?" sel":""),disabled:bz,textContent:t,onclick:()=>{selTime=t;render()}}))});c.append(w)}
+      c.append(el("label",{textContent:"Причина обращения"}),el("select",{id:"rs"},REASONS.map(r=>el("option",{textContent:r,selected:r===reason}))),
+        el("label",{textContent:"Подробности (необязательно)"}),el("textarea",{id:"nt",rows:3,value:note}),el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Записаться",onclick:book})));
+    }else{
+      c.append(el("p",{class:"sub",textContent:"Файл вы отправите мне в WhatsApp: после кнопки «Отправить» в «Мои записи» появится ссылка."}));
+      if(upMsg)c.append(el("div",{class:"empty",textContent:upMsg}));
+      files.forEach((f,i)=>c.append(el("div",{class:"row"},el("span",{textContent:"📎 "+f.name}),el("button",{class:"d",textContent:"✕",onclick:()=>{deleteObject(ref(st,f.path)).catch(()=>{});files.splice(i,1);render()}}))));
+      if(pr){c.append(el("div",{class:"g"},el("div",{},el("label",{textContent:"Копий"}),el("input",{id:"cp",type:"number",min:1,value:copies})),
+        el("div",{},el("label",{textContent:"Бумага"}),el("select",{id:"pp"},["Обычная","Глянцевая"].map(x=>el("option",{textContent:x,selected:x===paper}))))),
+        el("label",{textContent:"Печать"}),el("select",{id:"cl"},["Чёрно-белая","Цветная"].map(x=>el("option",{textContent:x,selected:x===color}))))}
+      c.append(el("label",{textContent:pr?"Комментарий (необязательно)":"Описание поста"}),el("textarea",{id:"nt",rows:4,value:note}),
+        el("div",{style:"margin-top:12px"},el("button",{class:"p",textContent:"Отправить",disabled:upMsg==="Загрузка…",onclick:submitQ})));
+    }
+    app.append(c)}
+  if(tab==="mine"||tab==="reqs"){
+    const list=Object.values(reqs).sort((a,b)=>a.id.localeCompare(b.id)),c=el("div",{class:"card"},el("h2",{textContent:staff?"Заявки":"Мои записи"}));
+    if(!list.length)c.append(el("div",{class:"empty",textContent:"Заявок пока нет."}));list.forEach(r=>c.append(reqRow(r,staff)));app.append(c)}
+  if(tab==="set"){
+    if(!draft)draft={...cfg,days:[...cfg.days],off:[...cfg.off]};
+    const c=el("div",{class:"card"},el("h2",{textContent:"Рабочее время"}));
+    c.append(el("div",{class:"g"},...[["cs","Начало","start"],["ce","Конец","end"],["cls","Обед с","ls"],["cle","Обед до","le"]].map(([i,l,k])=>el("div",{},el("label",{textContent:l}),el("input",{id:i,type:"time",value:draft[k]})))),
+      el("label",{textContent:"Длительность приёма"}),el("select",{id:"cd"},[15,20,30,45,60].map(m=>el("option",{value:m,textContent:m+" минут",selected:m===draft.dur}))),el("label",{textContent:"Рабочие дни"}));
+    const wd=el("div",{});[1,2,3,4,5,6,0].forEach(i=>wd.append(el("label",{class:"chk"},el("input",{type:"checkbox",id:"wd"+i,checked:draft.days.includes(i)}),WD[i])));
+    const ow=el("div",{class:"slots"});draft.off.sort().forEach(d=>ow.append(el("button",{class:"d",textContent:fmtD(d)+" ✕",onclick:()=>{readForm();draft.off=draft.off.filter(x=>x!==d);render()}})));
+    c.append(wd,el("label",{textContent:"Выходные и отпуска"}),ow,el("div",{class:"g",style:"margin-top:8px"},el("input",{id:"od",type:"date"}),el("button",{textContent:"Добавить выходной",onclick:()=>{readForm();const v=$("od").value;if(v&&!draft.off.includes(v))draft.off.push(v);render()}})),
+      el("div",{style:"margin-top:14px"},el("button",{class:"p",textContent:"Сохранить",onclick:saveCfg})));app.append(c);
+    const s=el("div",{class:"card"},el("h2",{textContent:"IT-специалисты (email)"}));
+    staffList.forEach(e=>s.append(el("div",{class:"row"},el("span",{textContent:e}),e===user.email.toLowerCase()?"":el("button",{class:"d",textContent:"Убрать",onclick:()=>deleteDoc(doc(db,"staff",e))}))));
+    s.append(el("div",{class:"g",style:"margin-top:8px"},el("input",{id:"se",type:"email",placeholder:"email коллеги"}),el("button",{textContent:"Добавить",onclick:()=>{const v=$("se").value.trim().toLowerCase();if(v)setDoc(doc(db,"staff",v),{added:Date.now()})}})));app.append(s)}
+}
+setInterval(()=>document.querySelectorAll(".tm").forEach(e=>{e.textContent="⏱ В работе: "+fmtDur(Date.now()-e.ts)}),1000);
+</script></body></html>
